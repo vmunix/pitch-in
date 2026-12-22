@@ -1,14 +1,20 @@
 # Pitch In
 
-**Take signups in a TypeScript Worker. Kill the storage process. Reopen the
-same roster in native Rust.** No export, schema conversion or running
-database server to reconnect to.
+Pitch In is a demo app for [ramdb-workerd](https://github.com/vmunix/ramdb-workerd).
+It's a volunteer signup sheet written twice, once as a TypeScript Worker
+and once as a native Rust server. They take turns serving the same shifts.
 
-Pitch In is a volunteer signup sheet. Each shift has a few seats and one
-JSON record. If two people race for the last seat, only one gets it.
-Signups for unrelated shifts can share a durable write.
+If two people try to take the last spot, only one should get it. You
+could use a Durable Object for each shift. In this app, the Worker runs
+on stock workerd and calls a Rust storage process through a private
+service binding. Each signup updates one shift, but RamDB can commit
+signups for several shifts together.
 
-## Try the handoff
+Run the demo to see what happens when the storage process dies. The native Rust
+server recovers the roster from a bucket and takes the next signup. The
+launcher starts everything on your machine, including a temporary bucket.
+
+## Run the recovery demo
 
 Use macOS or Linux with Node 22+, npm, Rust 1.96+ and a native build
 toolchain including CMake. The first run compiles the binaries.
@@ -18,64 +24,55 @@ npm ci --ignore-scripts
 npm run demo
 ```
 
-Open [127.0.0.1:8787](http://127.0.0.1:8787). Sign Sam up. Kill the owner.
-Recover in Rust. Add Jo and switch back to workerd. The previous Rust
-process stays up long enough to show that it refuses a stale read.
+Open [127.0.0.1:8787](http://127.0.0.1:8787) and follow the five steps.
+If the port is busy, run `PORT=8788 npm run demo` and open the URL it prints.
+After you switch back to the Worker, the old Rust server is still running.
+It refuses a read with HTTP 503 because it no longer owns the database.
+The error in the terminal is expected.
 
-![Pitch In showing a four-seat garden shift, its owner and the five steps of recovery](docs/recovery.png)
+The demo kills the storage process and removes its local files. The
+in-memory S3 server stays up until you stop the demo. You don't need
+a cloud account, and the demo leaves your own shifts alone.
 
-Those buttons drive real HTTP requests and a real process kill. A temporary
-in-memory S3 server stays alive on your machine. Each new owner gets a fresh
-directory and has to answer a roster read. The demo never touches your
-local shifts or AWS account. Closing the demo discards its bucket.
+![The garden shift and the steps to recover it](docs/recovery.png)
 
-## Build a signup sheet
+## Try the signup sheet yourself
 
-Run `npm run dev` and create a shift at [127.0.0.1:8787](http://127.0.0.1:8787).
-Copy the link into a second tab. Try filling the last seat twice. Stop
-workerd with Ctrl-C, run `npm run native` and refresh the same link.
-Both hosts use `.ramdb/`. Run one at a time. Rust alone works too with
+Stop the demo with Ctrl-C. Run `npm run dev` and open the URL it prints.
+Create a shift with one spot and open its link in a second tab. Join
+with different names. Only one name should appear on the roster.
+
+Stop workerd, run `npm run native` and refresh the shift link. You can
+cancel a signup in Rust and switch back to the Worker. Both use the same
+local `.ramdb/` directory. Run one at a time. With Rust alone you can run
 `cargo run --locked --release -- .ramdb`.
 
-The [Worker](app/worker.ts) parses a command, picks the shift and runs
-[the decision](app/shift.ts) on a private draft.
+## Where to look in the code
+
+The [Worker](app/worker.ts) picks the shift by ID. The [signup rules](app/shift.ts)
+run on a private copy of that shift.
 
 ```ts
 const shifts = objects(env.STORE, blankShift);
 const { status, ...reply } = await shifts.update(id, shift => decide(shift, command));
 ```
 
-[Native Rust](app/native.rs) embeds the owner and implements the same rules.
-Both serve [one page](app/index.html). The browser has no storage code.
+[The Rust server](app/native.rs) embeds the storage code and implements the
+same rules. The two programs share a [web page](app/index.html) and a
+record format. If you change a rule, update both implementations.
 
-```rust
-shifts.update(&id, move |shift| Ok(decide(shift, command))).await
-```
+[The launcher](tools/run.mjs) gets the SDK and Rust code from the same
+[Cargo dependency](Cargo.toml). The first build puts the SDK in `.runtime/`.
+[workerd.capnp](workerd.capnp) connects the Worker to storage.
 
-## Why the binding?
+Run `npm test` to check the last-seat race, shift isolation, import and
+recovery. See [the counter demo](https://github.com/vmunix/ramdb-workerd)
+to measure how many writes share a commit.
 
-A Durable Object is a natural way to model a shift. Here the unit of
-application logic is still one shift, but the unit of storage and recovery
-is a pool of shifts. A stock workerd service binding lets one Rust owner
-group writes across shifts. A native server can take over that pool without
-running a Worker. You operate the owner and routing yourself.
+## Using a real bucket
 
-[RamDB for workerd](https://github.com/vmunix/ramdb-workerd) has the small
-counter example and a demo that counts shared commits. One [Cargo dependency](Cargo.toml)
-pins the TypeScript SDK and Rust crate together. The first build stages the
-SDK in `.runtime/`. npm only installs workerd and TypeScript.
-
-## Take it to a bucket
-
-[Deploy the same app](docs/bucket.md) with a private bucket and a new
-prefix. Import the published local roster once or start empty. Local
-development uses the filesystem. Neither mode changes the app code.
-
-Run `npm test` to check the last-seat race, independent shifts, local import,
-stale claims, process loss and takeover. Ownership errors during the
-negative checks are expected.
-
-**Demo only.** Anyone with access can cancel a signup by name. The servers
-bind to loopback. Add identity, authorization and limits before accepting
-traffic. A failed request can have committed. Check the roster before
-trying again. This example contains no automatic failover controller.
+[The deployment guide](docs/bucket.md) covers importing local data into
+a private bucket and starting the server. You manage routing and decide
+when to transfer ownership. This example has no authentication. Anyone with
+access can cancel a signup by name. Keep it on loopback until you've
+added access controls. If a request fails, check the roster before retrying.

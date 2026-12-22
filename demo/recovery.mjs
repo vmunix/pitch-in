@@ -56,7 +56,7 @@ export async function recovery() {
     await claim("worker");
     shift = await request("/create", { title: "Community garden", limit: 4 });
     await join("Mira");
-    events.push("workerd created the shift and saved Mira’s signup.");
+    events.push("The Worker created the shift and signed up Mira.");
   } catch (e) {
     await close();
     throw e;
@@ -66,21 +66,21 @@ export async function recovery() {
     switch (events.length) {
       case 1:
         await join("Sam");
-        events.push("Sam joined. The bucket confirmed the write.");
+        events.push("The bucket now has both Mira’s and Sam’s signups.");
         break;
       case 2:
         await current.crashOwner();
         current = null;
         assert.equal(await status(), position);
-        events.push("Killed objectd and discarded its local files. The bucket is still available.");
+        events.push("The storage process (objectd) is dead. Its local files are gone. The bucket is still running.");
         break;
       case 3:
         await claim("native");
-        events.push("Rust restored the same roster from the bucket in a fresh directory.");
+        events.push("The Rust server restored the roster from the bucket. Mira and Sam are still on it.");
         break;
       case 4:
         await join("Jo");
-        events.push("Rust published Jo’s signup to the same bucket.");
+        events.push("The Rust server saved Jo’s signup to the same bucket.");
         break;
       case 5: {
         const old = current;
@@ -91,7 +91,7 @@ export async function recovery() {
           assert.equal(stale.status, 503);
           assert.equal((await fetch(old.url + "/health")).status, 200);
           events.push(
-            "workerd recovered all three names. Rust was still running and refused a stale read with HTTP 503.",
+            "The Worker read all three names. The old Rust server was still running and correctly refused the read (HTTP 503).",
           );
         } finally {
           await old.stop();

@@ -52,7 +52,7 @@ export async function serveDemo(port) {
   try {
     session = await recovery();
     busy = false;
-    console.log("Pitch In recovery demo   http://" + address + "   disposable loopback S3");
+    console.log("Pitch In recovery demo   http://" + address + "   using a temporary local bucket");
   } catch (e) {
     server.close();
     throw e;

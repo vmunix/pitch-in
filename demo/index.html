@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pitch In · Live recovery</title>
+<title>Pitch In · ramdb-workerd recovery demo</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#16392e;--sub:#4f665c;--paper:#f6f5ee;--line:#d9ded3;--lime:#dcf593;--green:#11644a}
@@ -59,9 +59,9 @@ footer{font-size:13px;color:var(--sub);padding:17px 2px}
 @media(max-width:720px){.grid{grid-template-columns:1fr;gap:12px}#event{display:block}#event small{display:block;margin-bottom:6px}.hero{padding:18px 22px}.hero h2{font-size:26px}#names li{padding:5px 0}section{gap:14px;padding:18px}#source{margin-bottom:12px}main{padding:16px 0}h1{margin-top:19px}.tag{font-size:10px}}
 </style>
 <main>
-  <header><div class="brand"><i>✳</i>Pitch In</div><div class="tag">Live recovery demo</div></header>
-  <h1>One shift, two runtimes.</h1>
-  <p>Save a signup in RamDB, kill the owner and recover the roster on a fresh host.</p>
+  <header><div class="brand"><i>✳</i>Pitch In</div><div class="tag">ramdb-workerd demo</div></header>
+  <h1>Recover a signup sheet after a crash</h1>
+  <p>The Worker saves signups in RamDB. Kill its storage process, then let a Rust server recover the roster from the bucket.</p>
   <div class="grid">
     <article>
       <div class="hero"><small>Volunteer shift</small>
@@ -76,24 +76,24 @@ footer{font-size:13px;color:var(--sub);padding:17px 2px}
       <ol id="names"></ol><p id="source"></p>
     </article>
     <section>
-      <dl><div><dt>Active host</dt><dd id="host">Starting…</dd></div><div><dt>Epoch / LSN</dt><dd id="pos">—</dd></div></dl>
+      <dl><div><dt>Serving requests</dt><dd id="host">Starting…</dd></div><div><dt>Epoch / LSN</dt><dd id="pos">—</dd></div></dl>
       <div class="progress"><div id="bar"></div></div>
       <ol id="steps"></ol>
       <div class="controls"><button id="next" disabled>Loading…</button></div>
     </section>
   </div>
   <div id="event"><small>Last check</small><span id="detail" role="status" aria-live="polite"></span></div>
-  <footer>Real workerd and Rust processes · Temporary in-memory S3 bucket on this machine · No cloud account needed</footer>
+  <footer>The epoch changes when a new process takes over. The log position (LSN) advances with each commit. This demo uses a temporary bucket on your machine.</footer>
 </main>
 <script>
 const el=id=>document.getElementById(id);
-const actions=["Sign Sam up in workerd","Kill the storage owner","Recover on native Rust","Sign Jo up in Rust","Take over with workerd"];
+const actions=["Sign Sam up in the Worker","Kill the storage process","Restore the roster in Rust","Sign Jo up in Rust","Switch back to the Worker"];
 let step;
 function show(data){
   step=data.step;
   el("title").textContent=data.shift.title;
   el("count").textContent=data.shift.names.length+" of "+data.shift.limit+" spots filled";
-  el("source").textContent=data.host?"Verified with a fresh roster read":"Last confirmed roster · host offline";
+  el("source").textContent=data.host?"Checked against the running server":"Server offline. Showing the last saved roster.";
   el("host").textContent=({worker:"stock workerd",native:"native Rust"})[data.host]??"Offline";
   el("pos").textContent=data.position.replace(":"," / ");
   el("bar").style.width=(step*20)+"%";

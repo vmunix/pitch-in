@@ -1,7 +1,7 @@
 # Run Pitch In from a bucket
 
-Use a dedicated, unused prefix in a private S3-compatible bucket. The owner
-requires consistent reads, conditional create and conditional replacement.
+Use a dedicated, unused prefix in a private S3-compatible bucket. The storage
+process needs consistent reads and conditional writes.
 See [the storage requirements](https://github.com/vmunix/ramdb-workerd/blob/main/docs/bucket.md).
 Use temporary AWS credentials or an instance role. Do not store keys here.
 
@@ -37,7 +37,7 @@ npm start -- 0:7
 Verify the shift at its original path before routing requests. The app
 listens on loopback. Set `PORT` to change the port. A successful claim
 increments the ownership epoch. Each published commit advances the log
-sequence number (LSN). Neither the application nor the launcher elects an owner.
+sequence number (LSN). You decide which server takes over.
 
 To hand off, drain traffic, stop the old host and check the position again.
 For example, after one claim and one more commit, if the expected position
@@ -47,8 +47,11 @@ and status both say `1:8`, run
 npm start -- 1:8 native
 ```
 
-A stale claim fails. Never blindly use the latest position to steal
-ownership. If an outcome is uncertain, inspect status and reconcile the
-roster. The `/health` endpoint only checks liveness. Verify ownership
-with a real roster read. No automatic S3 garbage collection is included.
-Budget for retained data and never expire files needed for restore.
+If the position changed, the new server refuses to start. Check which
+server is taking signups before you retry. If a signup failed, check the
+roster before submitting it again.
+
+`/health` only tells you that the process is running. Read a known shift
+to check that the server still owns the data. The server doesn't delete
+old S3 objects. Budget for storage growth and keep the files needed for
+recovery.
