@@ -16,8 +16,7 @@
     "test": "node tools/run.mjs test"
   },
   "dependencies": {
-    "workerd": "1.20261216.1",
-    "@ramdb/runtime": "https://codeload.github.com/vmunix/ramdb-workerd/tar.gz/6b347a9db8e47f199e8b649a8e88310cb933aee5"
+    "workerd": "1.20261216.1"
   },
   "devDependencies": {
     "typescript": "5.9.3"

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { admin, available, start } from "@ramdb/runtime/tools/hosts.mjs";
-import { bucket } from "@ramdb/runtime/demo/bucket.mjs";
+import { admin, available, start } from "../.runtime/tools/hosts.mjs";
+import { bucket } from "../.runtime/demo/bucket.mjs";
 
 export async function recovery() {
   const store = await bucket();

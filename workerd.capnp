@@ -7,7 +7,7 @@ const config :Workerd.Config = (
         (name = "worker.js", esModule = embed "dist/app/worker.js"),
         (name = "shift.js", esModule = embed "dist/app/shift.js"),
         (name = "index.html", text = embed "app/index.html"),
-        (name = "@ramdb/runtime", esModule = embed "dist/node_modules/@ramdb/runtime/runtime/objects.js"),
+        (name = "@ramdb/runtime", esModule = embed "dist/.runtime/runtime/objects.js"),
         (name = "@ramdb/lifetime.js", esModule = "export { waitUntil } from 'cloudflare:workers';")
       ],
       bindings = [(name = "STORE", service = "objects")]

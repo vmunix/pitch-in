@@ -61,8 +61,9 @@ group writes across shifts. A native server can take over that pool without
 running a Worker. You operate the owner and routing yourself.
 
 [RamDB for workerd](https://github.com/vmunix/ramdb-workerd) has the small
-counter example and a demo that counts shared commits. Pitch In pins the
-TypeScript SDK and Rust crate to the same revision.
+counter example and a demo that counts shared commits. One [Cargo dependency](Cargo.toml)
+pins the TypeScript SDK and Rust crate together. The first build stages the
+SDK in `.runtime/`. npm only installs workerd and TypeScript.
 
 ## Take it to a bucket
 

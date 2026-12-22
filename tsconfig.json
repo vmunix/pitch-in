@@ -8,7 +8,7 @@
     "noEmitOnError": true,
     "outDir": "dist",
     "rootDir": ".",
-    "paths": { "@ramdb/runtime": ["./node_modules/@ramdb/runtime/runtime/objects.ts"] }
+    "paths": { "@ramdb/runtime": ["./.runtime/runtime/objects.ts"] }
   },
-  "include": ["app/*.ts", "node_modules/@ramdb/runtime/runtime/*.ts"]
+  "include": ["app/*.ts", ".runtime/runtime/*.ts"]
 }

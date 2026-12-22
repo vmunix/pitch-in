@@ -3,9 +3,9 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { admin, available, shutdown, start } from "@ramdb/runtime/tools/hosts.mjs";
+import { admin, available, shutdown, start } from "../.runtime/tools/hosts.mjs";
 import { recovery } from "../demo/recovery.mjs";
-import { bucket } from "@ramdb/runtime/demo/bucket.mjs";
+import { bucket } from "../.runtime/demo/bucket.mjs";
 
 const exec = promisify(execFile);
 
