@@ -1,18 +1,19 @@
 # Pitch In
 
-Pitch In is a demo app for [ramdb-workerd](https://github.com/vmunix/ramdb-workerd).
-It's a volunteer signup sheet written twice, once as a TypeScript Worker
-and once as a native Rust server. They take turns serving the same shifts.
+Pitch In is a volunteer signup app that demonstrates
+[RamDB's service binding for workerd](https://github.com/vmunix/ramdb-workerd).
+When two people try to take the last spot on a shift, only one gets it.
+Meanwhile, people can sign up for other shifts independently.
 
-If two people try to take the last spot, only one should get it. You
-could use a Durable Object for each shift. In this app, the Worker runs
-on stock workerd and calls a Rust storage process through a private
-service binding. Each signup updates one shift, but RamDB can commit
-signups for several shifts together.
+The [TypeScript Worker](app/worker.ts) checks one roster and adds a name
+if there's space. When signups for several shifts arrive together, RamDB
+can save them in **one durable commit**. Each volunteer gets a separate
+reply. The Worker never has to collect a batch of signups.
 
-Run the demo to see what happens when the storage process dies. The native Rust
-server recovers the roster from a bucket and takes the next signup. The
-launcher starts everything on your machine, including a temporary bucket.
+The recovery demo runs the Worker on stock workerd, kills its storage
+process and removes the local data. A [Rust server](app/native.rs)
+restores the roster from a bucket and takes the next signup. Everything
+runs on your machine.
 
 ## Run the recovery demo
 
