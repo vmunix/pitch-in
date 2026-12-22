@@ -1,0 +1,27 @@
+[package]
+name = "pitch-in"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+publish = false
+license = "Apache-2.0"
+default-run = "pitch-in"
+
+[[bin]]
+name = "pitch-in"
+path = "app/native.rs"
+
+[[bin]]
+name = "objectd"
+path = "tools/objectd.rs"
+
+[features]
+s3 = ["ramdb-objects/s3"]
+
+[dependencies]
+ramdb-objects = { git = "https://github.com/vmunix/ramdb-workerd", rev = "6b347a9db8e47f199e8b649a8e88310cb933aee5" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
+tokio = { version = "1", features = ["net", "rt-multi-thread", "sync"] }
+icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pitch In · Volunteer shifts</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; font:17px/1.5 system-ui,sans-serif; color:#153e34; background:#f6f3e9 }
+  main { max-width:36rem; margin:auto; padding:clamp(1rem,5vw,2rem) }
+  header,.row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem }
+  header { margin:1rem 0 2rem }
+  a { color:inherit; font-weight:650 }
+  b { font-size:1.4rem; letter-spacing:-.05em }
+  article { background:white; padding:clamp(1rem,4vw,2rem); border:1px solid #d9ddcd; border-radius:1rem }
+  h1 { font-size:2rem; line-height:1.12; letter-spacing:-.04em; margin:0 0 1rem; overflow-wrap:anywhere }
+  p { margin:.5rem 0 1rem }
+  label { display:block; font-weight:600; margin:1rem 0 }
+  input,button { font:inherit; border-radius:.55rem; padding:.6rem .8rem; border:1px solid #85948a }
+  input { color:inherit; width:100%; margin-top:.3rem; min-width:0 }
+  button { background:#fff; color:#16493c; font-weight:650; cursor:pointer }
+  button.primary { color:white; background:#146549; border-color:#146549 }
+  button:hover { box-shadow:0 0 0 2px #aed9ba }
+  button:disabled { opacity:.6; cursor:wait }
+  #count { background:#eff5b9; border-radius:2rem; padding:.3rem .75rem; font-weight:650 }
+  ol { padding-left:1.8rem; margin:1rem 0 }
+  li { padding:.35rem; overflow-wrap:anywhere }
+  small { display:block; color:#496457; font-size:.88rem }
+  #notice { color:#843b15; font-weight:600; padding:.75rem 0 }
+  #link { flex:1; margin:0; font-size:.9rem }
+  footer { margin-top:1rem }
+</style>
+<main>
+  <header><b>✳ Pitch In</b><a href="/">New shift</a></header>
+  <article id="new" hidden>
+    <h1>Plan a shift</h1>
+    <p>Set a limit, then send the link to your volunteers.</p>
+    <form id="create">
+      <label>Shift, time and place
+        <input name="title" required maxlength="80" placeholder="Food drive · Sat 10 am · Town Hall">
+      </label>
+      <label>Volunteers needed (1–24)
+        <input name="limit" required type="number" min="1" max="24" value="4">
+      </label>
+      <button class="primary">Create shift</button>
+    </form>
+  </article>
+  <article id="details" hidden>
+    <h1 id="title">Volunteer shift</h1>
+    <div class="row">
+      <span id="count">Checking roster…</span>
+      <button id="refresh">Refresh</button>
+    </div>
+    <ol id="roster"></ol>
+    <form id="signup" hidden>
+      <label>Your name
+        <input name="name" required maxlength="40" autocomplete="name" placeholder="E.g. Alex Kim">
+      </label>
+      <p><small>Choose a unique name. Enter that same name to cancel.</small></p>
+      <div class="row">
+        <button class="primary" value="join">Join shift</button>
+        <button value="cancel">Cancel my signup</button>
+      </div>
+    </form>
+  </article>
+  <div id="notice" role="status"></div>
+  <footer hidden id="share">
+    <label for="link">Share this shift</label>
+    <div class="row">
+      <input id="link" readonly onclick="this.select()">
+      <button id="copy">Copy link</button>
+    </div>
+    <p><small>Share with a trusted group. Anyone with the link can read or change the roster.</small></p>
+  </footer>
+</main>
+<script>
+  const el = id => document.getElementById(id);
+  const slug = location.pathname.split('/')[2];
+  function render(shift) {
+    el('title').textContent = shift.title;
+    el('count').textContent = shift.names.length + ' of ' + shift.limit + ' signed up';
+    el('roster').replaceChildren(...shift.names.map(name => {
+      const li = document.createElement('li');
+      li.textContent = name;
+      return li;
+    }));
+    el('signup').hidden = el('share').hidden = false;
+  }
+  async function send(id, action = '', body) {
+    const buttons = document.querySelectorAll('button');
+    buttons.forEach(b => b.disabled = true);
+    el('notice').textContent = 'Checking…';
+    try {
+      const url = '/api/' + id + (action ? '/' + action : '');
+      const res = await fetch(url, action ? {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+      } : {});
+      const data = await res.json();
+      if (action === 'create' && res.ok) {
+        location.assign('/s/' + id);
+        return;
+      }
+      if (!res.ok && res.status >= 500) throw Error();
+      if (data.shift) render(data.shift);
+      if (!data.shift && slug) el('count').textContent = 'Unavailable';
+      el('notice').textContent = data.error || data.message || '';
+    } catch {
+      el('notice').textContent = 'Could not confirm. Check the roster before trying again. ';
+      if (action === 'create') {
+        const link = document.createElement('a');
+        link.href = '/s/' + id;
+        link.textContent = 'Check shift';
+        el('notice').append(link);
+      } else {
+        el('count').textContent = 'Refresh to check';
+      }
+    } finally {
+      buttons.forEach(b => b.disabled = false);
+    }
+  }
+  el('create').onsubmit = e => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    send(crypto.randomUUID().replaceAll('-', ''), 'create', {
+      title: form.get('title'), limit: Number(form.get('limit'))
+    });
+  };
+  el('signup').onsubmit = e => {
+    e.preventDefault();
+    send(slug, e.submitter.value, { name: new FormData(e.target).get('name') });
+  };
+  el('refresh').onclick = () => send(slug);
+  el('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(el('link').value);
+      el('notice').textContent = 'Link copied.';
+    } catch {
+      el('link').select();
+      el('notice').textContent = 'Link selected. Copy it to share.';
+    }
+  };
+  if (slug) {
+    el('details').hidden = false;
+    el('link').value = location.origin + location.pathname;
+    send(slug);
+  } else {
+    el('new').hidden = false;
+  }
+</script>
+</html>

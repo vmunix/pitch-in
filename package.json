@@ -1,0 +1,26 @@
+{
+  "name": "pitch-in",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node tools/run.mjs dev",
+    "native": "node tools/run.mjs native",
+    "demo": "node tools/run.mjs demo",
+    "build": "node tools/run.mjs build",
+    "bucket:init": "node tools/run.mjs init",
+    "bucket:status": "node tools/run.mjs status",
+    "start": "node tools/run.mjs start",
+    "test": "node tools/run.mjs test"
+  },
+  "dependencies": {
+    "workerd": "1.20261216.1",
+    "@ramdb/runtime": "https://codeload.github.com/vmunix/ramdb-workerd/tar.gz/6b347a9db8e47f199e8b649a8e88310cb933aee5"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "license": "Apache-2.0"
+}
